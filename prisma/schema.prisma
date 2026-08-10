@@ -1,0 +1,38 @@
+// ─── Prisma Schema for ScaleURL ─────────────────────────
+// Doc: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Url Model ───────────────────────────────────────────
+// This is the single source of truth for all shortened URLs.
+//
+// shortCode: the 6-char Base62 token (or custom alias).
+//   - UNIQUE constraint → prevents duplicates at DB level.
+//   - @@index → makes WHERE short_code = ? O(log n) instead of O(n).
+//
+// expiresAt: nullable — NULL means the URL never expires.
+//
+// clickCount: simple integer counter for basic analytics.
+//   Incremented on every redirect.
+model Url {
+  id          BigInt    @id @default(autoincrement())
+  shortCode   String    @unique @db.VarChar(20)
+  originalUrl String    @db.Text
+  expiresAt   DateTime?
+  clickCount  BigInt    @default(0)
+  createdAt   DateTime  @default(now())
+
+  // Explicit index on shortCode so MySQL can use it for the
+  // high-frequency lookup: SELECT * FROM urls WHERE short_code = ?
+  // Note: the @unique directive already creates an index,
+  // but we keep this comment to make the intent explicit.
+  @@index([shortCode])
+  @@map("urls")
+}
